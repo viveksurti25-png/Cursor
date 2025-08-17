@@ -205,7 +205,7 @@ sizeFromOpt(s) => s == "Tiny" ? size.tiny : s == "Small" ? size.small : s == "No
 
 var bool htfVisible = htfSizeOpt != "Off" and not htfHide
 
-plotcandle(htOpen[htfOffset], htHigh[htfOffset], htLow[htfOffset], htClose[htfOffset], color=htfBodyColor, wickcolor=htfWickColor, bordercolor=htfBorderColor, title="HTF Candle", editable=false, display=htfVisible ? display.all : display.none)
+plotcandle(htOpen[htfOffset], htHigh[htfOffset], htLow[htfOffset], htClose[htfOffset], color=htfVisible ? htfBodyColor : na, wickcolor=htfVisible ? htfWickColor : na, bordercolor=htfVisible ? htfBorderColor : na, title="HTF Candle", editable=false)
 
 plot(htOpen, color=htfOpenEn and htfVisible ? htfBodyColor : na, linewidth=htfOpenWidth, style=plot.style_linebr, title="HTF Open")
 plot(htHigh, color=htfHLEn and htfVisible ? color.new(htfBorderColor, 0) : na, linewidth=htfHLWidth, style=plot.style_linebr, title="HTF High")
@@ -214,7 +214,7 @@ plot(htLow, color=htfHLEn and htfVisible ? color.new(htfBorderColor, 0) : na, li
 htPrevEq = request.security(syminfo.tickerid, htfTf, (high[1] + low[1]) / 2.0)
 plot(htPrevEq, color=htfPrevEqEn and htfVisible ? color.new(color.gray, 0) : na, linewidth=htfPrevEqWidth, style=plot.style_linebr, title="HTF Prev EQ")
 
-var line[] htfVLines = array.new_line()
+var htfVLines = array.new_line()
 if htfVLEn and htfVisible and newHTF
 	ln = line.new(bar_index, high, bar_index, low, xloc=xloc.bar_index, extend=extend.none, color=color.new(color.gray, 0), width=htfVLWidth, style=line_style_from_string(htfVLStyle))
 	array.push(htfVLines, ln)
@@ -237,7 +237,7 @@ levelsFromString(_s) =>
 anchorPrice = projAnchor == "Body" ? (open + close) / 2.0 : projAnchor == "HL2" ? (high + low) / 2.0 : close
 stdev = ta.stdev(close, projLen)
 levs = levelsFromString(projLevelsStr)
-var label[] sdLabels = array.new_label()
+var sdLabels = array.new_label()
 if barstate.islast
 	for i = 0 to array.size(sdLabels) - 1
 		label.delete(array.get(sdLabels, i))
@@ -255,8 +255,8 @@ if projEn
 //==============================
 // FORMATION LIQUIDITY (recent pivots)
 //==============================
-var line[] liqLines = array.new_line()
-var float[] liqPrices = array.new_float()
+var liqLines = array.new_line()
+var liqPrices = array.new_float()
 
 liqStyleConst = line_style_from_string(liqStyle)
 
@@ -315,26 +315,34 @@ var table infoTbl = table.new(makePos(infoLocV, infoLocH), 2, 6, border_width=in
 if barstate.islast and infoShow and infoMode == "Table"
 	table.clear(infoTbl)
 	row = 0
-	addRow(_k, _v) =>
-		lblSz = label_size_from_string(infoTextSize)
-		styleText = lblSz == size.tiny ? size.tiny : lblSz == size.small ? size.small : size.normal
-		table.cell(infoTbl, 0, row, text=_k)
-		table.cell(infoTbl, 1, row, text=_v)
-		row += 1
+	lblSz = label_size_from_string(infoTextSize)
+	styleText = lblSz == size.tiny ? size.tiny : lblSz == size.small ? size.small : size.normal
 	if infoShowTF
-		addRow("Timeframe", timeframe.period)
+		table.cell(infoTbl, 0, row, text="Timeframe")
+		table.cell(infoTbl, 1, row, text=timeframe.period)
+		row += 1
 	if infoShowAsset
-		addRow("Asset", syminfo.ticker)
+		table.cell(infoTbl, 0, row, text="Asset")
+		table.cell(infoTbl, 1, row, text=syminfo.ticker)
+		row += 1
 	if infoShowFractal
 		fracTxt = fractAuto == "Automatic" ? "Auto (C2-4)" : (str.format("C2:{0} C3:{1} C4:{2}", useC2, useC3, useC4))
-		addRow("Fractal", fracTxt)
+		table.cell(infoTbl, 0, row, text="Fractal")
+		table.cell(infoTbl, 1, row, text=fracTxt)
+		row += 1
 	if infoShowTTC
 		secsLeft = int(time + timeframe.in_seconds(timeframe.period) * 1000 - timenow) / 1000
-		addRow("Time to Close", str.tostring(secsLeft) + "s")
+		table.cell(infoTbl, 0, row, text="Time to Close")
+		table.cell(infoTbl, 1, row, text=str.tostring(secsLeft) + "s")
+		row += 1
 	if infoShowBias
-		addRow("Bias", biasOpt)
+		table.cell(infoTbl, 0, row, text="Bias")
+		table.cell(infoTbl, 1, row, text=biasOpt)
+		row += 1
 	if infoShowTFilt
-		addRow("Time Filter", timeFilterActive ? "Active" : "Inactive")
+		table.cell(infoTbl, 0, row, text="Time Filter")
+		table.cell(infoTbl, 1, row, text=(timeFilterActive ? "Active" : "Inactive"))
+		row += 1
 
 //==============================
 // ALERTS
