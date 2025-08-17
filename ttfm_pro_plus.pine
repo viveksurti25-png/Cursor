@@ -214,7 +214,13 @@ plot(htLow, color=htfHLEn and htfVisible ? color.new(htfBorderColor, 0) : na, li
 htPrevEq = request.security(syminfo.tickerid, htfTf, (high[1] + low[1]) / 2.0)
 plot(htPrevEq, color=htfPrevEqEn and htfVisible ? color.new(color.gray, 0) : na, linewidth=htfPrevEqWidth, style=plot.style_linebr, title="HTF Prev EQ")
 
-plotshape(htfVLEn and htfVisible and newHTF, style=shape.vline, location=location.bottom, color=color.new(color.gray, 0), size=size.tiny, title="HTF Vertical")
+var line[] htfVLines = array.new_line()
+if htfVLEn and htfVisible and newHTF
+	ln = line.new(bar_index, high, bar_index, low, xloc=xloc.bar_index, extend=extend.none, color=color.new(color.gray, 0), width=htfVLWidth, style=line_style_from_string(htfVLStyle))
+	array.push(htfVLines, ln)
+	if array.size(htfVLines) > 200
+		line.delete(array.get(htfVLines, 0))
+		array.remove(htfVLines, 0)
 
 //==============================
 // STANDARD DEVIATION PROJECTIONS
@@ -283,7 +289,8 @@ mkStyleEq = line_style_from_string(eqStyle)
 
 plot(candleEQ, color=colorEq, linewidth=eqWidth, style=plot.style_linebr, title="Candle EQ")
 
-plotshape(sweep, title="Candle 1 Sweep", style=shape.triangledown, location=sweepHi ? location.abovebar : location.belowbar, color=color.new(colorSweep, 0), size=size.tiny, offset=0)
+plotshape(sweepHi, title="Candle 1 Sweep High", style=shape.triangledown, location=location.abovebar, color=color.new(colorSweep, 0), size=size.tiny, offset=0)
+plotshape(sweepLo, title="Candle 1 Sweep Low", style=shape.triangleup, location=location.belowbar, color=color.new(colorSweep, 0), size=size.tiny, offset=0)
 plotshape(bullCISD, title="Bullish CISD", style=shape.labelup, location=location.belowbar, color=color.new(colorBullCISD, 0), size=size.tiny, offset=0)
 plotshape(bearCISD, title="Bearish CISD", style=shape.labeldown, location=location.abovebar, color=color.new(colorBearCISD, 0), size=size.tiny, offset=0)
 
