@@ -1,0 +1,368 @@
+//@version=5
+indicator("TTFM° [Pro+]", shorttitle="TTFM°[Pro+]", overlay=true,
+     max_lines_count=500, max_boxes_count=200, max_labels_count=500, timeframe_gaps=true)
+
+//==============================
+// INPUTS
+//==============================
+// Warnings / Alerts
+showWarnings = input.bool(true, "Show?", group="Warnings and error messages")
+alertsEnabled = input.bool(true, "Alerts?", group="General settings")
+
+// General settings
+historyBars = input.int(1, "History", minval=1, group="General settings")
+
+// Fractal selection
+fractAuto = input.string("Automatic", "Fractal", options=["Automatic","Manual"], group="General settings")
+useC2 = input.bool(true, "C2", inline="fractKinds", group="General settings")
+useC3 = input.bool(true, "C3", inline="fractKinds", group="General settings")
+useC4 = input.bool(true, "C4", inline="fractKinds", group="General settings")
+
+fromTf = input.timeframe("60", "", inline="fRange", group="General settings")
+toTf   = input.timeframe("1D", "", inline="fRange", group="General settings")
+
+biasOpt = input.string("Neutral", "Bias", options=["Neutral","Bullish","Bearish"], group="General settings")
+
+// Time filter
+customTZ = input.bool(false, "Custom Timezone?", inline="tz", group="Time Filter")
+utcH = input.int(1, "UTC", inline="tz", group="Time Filter")
+utcM = input.int(0, "", inline="tz", group="Time Filter")
+applyBelowTf = input.timeframe("60", "Apply below", group="Time Filter")
+
+f1En = input.bool(false, "Filter 1", inline="f1", group="Time Filter")
+f1Start = input.string("02:00", "", inline="f1", group="Time Filter")
+f1End   = input.string("05:00", "", inline="f1", group="Time Filter")
+
+f2En = input.bool(false, "Filter 2", inline="f2", group="Time Filter")
+f2Start = input.string("08:00", "", inline="f2", group="Time Filter")
+f2End   = input.string("11:00", "", inline="f2", group="Time Filter")
+
+f3En = input.bool(false, "Filter 3", inline="f3", group="Time Filter")
+f3Start = input.string("13:30", "", inline="f3", group="Time Filter")
+f3End   = input.string("16:15", "", inline="f3", group="Time Filter")
+
+// HTF Candles
+htfSizeOpt = input.string("Small", "Size", options=["Off","Tiny","Small","Normal","Large"], group="HTF Candles")
+htfHide = input.bool(false, "Hide?", group="HTF Candles")
+htfOffset = input.int(3, "Offset", minval=0, group="HTF Candles")
+htfBodyColor = input.color(color.new(color.teal, 0), "Body", group="HTF Candles")
+htfBorderColor = input.color(color.new(color.gray, 0), "Border", group="HTF Candles")
+htfWickColor = input.color(color.new(color.gray, 0), "Wick", group="HTF Candles")
+
+htfOpenEn = input.bool(true, "HTF Open", inline="htfOpen", group="HTF Candles")
+htfOpenStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="htfOpen", group="HTF Candles")
+htfOpenWidth = input.int(1, "Width", minval=1, inline="htfOpen", group="HTF Candles")
+
+htfVLEn = input.bool(true, "Vertical Lines", inline="htfVL", group="HTF Candles")
+htfVLStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="htfVL", group="HTF Candles")
+htfVLWidth = input.int(1, "Width", minval=1, inline="htfVL", group="HTF Candles")
+
+htfHLEn = input.bool(true, "L/H Lines", inline="htfHL", group="HTF Candles")
+htfHLStyle = input.string("Dotted", "", options=["Solid","Dashed","Dotted"], inline="htfHL", group="HTF Candles")
+htfHLWidth = input.int(1, "Width", minval=1, inline="htfHL", group="HTF Candles")
+
+htfPrevEqEn = input.bool(true, "Previous EQ", inline="htfEQ", group="HTF Candles")
+htfPrevEqStyle = input.string("Dotted", "", options=["Solid","Dashed","Dotted"], inline="htfEQ", group="HTF Candles")
+htfPrevEqWidth = input.int(1, "Width", minval=1, inline="htfEQ", group="HTF Candles")
+
+htfTf = input.timeframe("240", "HTF Timeframe", group="HTF Candles")
+
+// Model style
+showLabelsSizeOpt = input.string("Small", "Show TTFM Labels?", options=["Off","Tiny","Small","Normal","Large"], group="Model Style")
+colorSweep = input.color(color.new(color.black, 0), "Candle 1 Sweep", inline="sweep", group="Model Style")
+sweepStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="sweep", group="Model Style")
+sweepWidth = input.int(1, "Width", minval=1, inline="sweep", group="Model Style")
+
+colorBullCISD = input.color(color.new(color.blue, 0), "Bullish CISD", inline="bcisd", group="Model Style")
+bcisdStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="bcisd", group="Model Style")
+bcisdWidth = input.int(2, "Width", minval=1, inline="bcisd", group="Model Style")
+
+colorBearCISD = input.color(color.new(color.red, 0), "Bearish CISD", inline="ccisd", group="Model Style")
+ccisdStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="ccisd", group="Model Style")
+ccisdWidth = input.int(2, "Width", minval=1, inline="ccisd", group="Model Style")
+
+colorEq = input.color(color.new(color.black, 0), "Candle Equilibrium", inline="eq", group="Model Style")
+eqStyle = input.string("Dotted", "", options=["Solid","Dashed","Dotted"], inline="eq", group="Model Style")
+eqWidth = input.int(1, "Width", minval=1, inline="eq", group="Model Style")
+
+showTSpot = input.bool(true, "T-Spot", inline="tspot", group="Model Style")
+tSpotFill = input.color(color.new(color.green, 0), "", inline="tspot", group="Model Style")
+tSpotBorder = input.color(color.new(color.gray, 60), "", inline="tspot", group="Model Style")
+
+// Standard Deviation projections
+projEn = input.bool(true, "Projections", group="Standard Deviation Projections")
+projLevelsStr = input.string("-1,-2,-2.5,1,2,2.5", "", inline="plv", group="Standard Deviation Projections")
+projAnchor = input.string("Body", "", options=["Body","Close","HL2"], inline="plv", group="Standard Deviation Projections")
+projLabels = input.string("Normal", "Labels?", options=["Off","Tiny","Small","Normal","Large"], group="Standard Deviation Projections")
+projColor = input.color(color.new(color.gray, 0), "", inline="pl", group="Standard Deviation Projections")
+projStyle = input.string("Solid", "", options=["Solid","Dashed","Dotted"], inline="pl", group="Standard Deviation Projections")
+projWidth = input.int(1, "Width", minval=1, inline="pl", group="Standard Deviation Projections")
+projLen = input.int(50, "Length", minval=5, group="Standard Deviation Projections")
+
+// Formation Liquidity
+liqEn = input.bool(true, "Formation Liquidity", group="Formation Liquidity")
+liqColor = input.color(color.new(color.gray, 0), "", inline="lq", group="Formation Liquidity")
+liqStyle = input.string("Dotted", "", options=["Solid","Dashed","Dotted"], inline="lq", group="Formation Liquidity")
+liqWidth = input.int(1, "Width", minval=1, inline="lq", group="Formation Liquidity")
+
+// Info table
+infoShow = input.bool(true, "Show Info?", group="Fractal Model Info Table")
+infoMode = input.string("Table", "", options=["Table","Status Line"], inline="infom", group="Fractal Model Info Table")
+infoTextSize = input.string("Normal", "", options=["Tiny","Small","Normal","Large"], inline="infom", group="Fractal Model Info Table")
+infoBorder = input.bool(false, "Border?", group="Fractal Model Info Table")
+
+infoLocV = input.string("Bottom", "Table Location", options=["Top","Bottom"], inline="tloc", group="Fractal Model Info Table")
+infoLocH = input.string("Right", "", options=["Left","Right"], inline="tloc", group="Fractal Model Info Table")
+
+infoShowTF = input.bool(true, "Chart Timeframe", inline="infields", group="Fractal Model Info Table")
+infoShowAsset = input.bool(true, "Asset", inline="infields", group="Fractal Model Info Table")
+infoShowFractal = input.bool(true, "Fractal", inline="infields", group="Fractal Model Info Table")
+infoShowTTC = input.bool(true, "Time to Close", inline="infields", group="Fractal Model Info Table")
+infoShowBias = input.bool(true, "Bias", inline="infields", group="Fractal Model Info Table")
+infoShowTFilt = input.bool(true, "Time Filter", inline="infields", group="Fractal Model Info Table")
+
+statusLineInputs = input.bool(true, "Inputs in status line", group="Input values")
+
+//==============================
+// UTILITIES
+//==============================
+line_style_from_string(s) => s == "Dashed" ? line.style_dashed : s == "Dotted" ? line.style_dotted : line.style_solid
+plot_style_from_string(s) => s == "Dashed" ? plot.style_circles : s == "Dotted" ? plot.style_circles : plot.style_line
+label_size_from_string(s) => s == "Tiny" ? size.tiny : s == "Small" ? size.small : s == "Normal" ? size.normal : size.large
+showLabels = showLabelsSizeOpt != "Off"
+labSize = label_size_from_string(showLabelsSizeOpt)
+plStyle = plot_style_from_string(projStyle)
+
+// Parse HH:MM to minutes since midnight
+f_parse_hhmm(_s) =>
+	arr = str.split(_s, ":")
+	hh = array.size(arr) > 0 ? str.tonumber(array.get(arr, 0)) : 0
+	mm = array.size(arr) > 1 ? str.tonumber(array.get(arr, 1)) : 0
+	int(hh * 60 + mm)
+
+// Current bar minutes-of-day in custom tz if selected
+f_minutes_of_day() =>
+	mTotal = int(time / 60000)
+	shift = customTZ ? (utcH * 60 + utcM) : 0
+	m = mTotal + shift
+	m % 1440
+
+f_in_range(startMin, endMin, curMin) =>
+	startMin <= endMin ? (curMin >= startMin and curMin < endMin) : (curMin >= startMin or curMin < endMin)
+
+// Time filter active?
+isBelow = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds(applyBelowTf)
+curMin = f_minutes_of_day()
+window1 = f1En and f_in_range(f_parse_hhmm(f1Start), f_parse_hhmm(f1End), curMin)
+window2 = f2En and f_in_range(f_parse_hhmm(f2Start), f_parse_hhmm(f2End), curMin)
+window3 = f3En and f_in_range(f_parse_hhmm(f3Start), f_parse_hhmm(f3End), curMin)
+timeFilterActive = (window1 or window2 or window3) or not isBelow
+
+//==============================
+// FRACTALS & STRUCTURE
+//==============================
+lenC2 = 2
+lenC3 = 3
+lenC4 = 4
+
+ph2 = ta.pivothigh(high, lenC2, lenC2)
+pl2 = ta.pivotlow(low, lenC2, lenC2)
+ph3 = ta.pivothigh(high, lenC3, lenC3)
+pl3 = ta.pivotlow(low, lenC3, lenC3)
+ph4 = ta.pivothigh(high, lenC4, lenC4)
+pl4 = ta.pivotlow(low, lenC4, lenC4)
+
+validHi = na(ph2) and na(ph3) and na(ph4) ? na : math.max(na(ph2) ? -1e10 : ph2, math.max(na(ph3) ? -1e10 : ph3, na(ph4) ? -1e10 : ph4))
+validLo = na(pl2) and na(pl3) and na(pl4) ? na : math.min(na(pl2) ? 1e10 : pl2, math.min(na(pl3) ? 1e10 : pl3, na(pl4) ? 1e10 : pl4))
+
+lastHigh = fractAuto == "Automatic" ? ta.highest(high, 50) : ta.valuewhen((useC2 and not na(ph2)) or (useC3 and not na(ph3)) or (useC4 and not na(ph4)), validHi, 0)
+lastLow  = fractAuto == "Automatic" ? ta.lowest(low, 50)  : ta.valuewhen((useC2 and not na(pl2)) or (useC3 and not na(pl3)) or (useC4 and not na(pl4)), validLo, 0)
+
+bullCISD = not na(lastHigh) and ta.crossover(close, lastHigh)
+bearCISD = not na(lastLow) and ta.crossunder(close, lastLow)
+
+sweepHi = high > high[1] and close <= high[1]
+sweepLo = low < low[1] and close >= low[1]
+sweep = sweepHi or sweepLo
+
+candleEQ = (high + low) / 2.0
+
+// T-Spot: cross of EQ
+TSpotUp = ta.crossover(close, candleEQ)
+TSpotDn = ta.crossunder(close, candleEQ)
+
+//==============================
+// HTF CANDLES & LINES
+//==============================
+htOpen  = request.security(syminfo.tickerid, htfTf, open)
+htHigh  = request.security(syminfo.tickerid, htfTf, high)
+htLow   = request.security(syminfo.tickerid, htfTf, low)
+htClose = request.security(syminfo.tickerid, htfTf, close)
+htTime  = request.security(syminfo.tickerid, htfTf, time)
+newHTF  = ta.change(htTime)
+
+sizeFromOpt(s) => s == "Tiny" ? size.tiny : s == "Small" ? size.small : s == "Normal" ? size.normal : s == "Large" ? size.large : size.auto
+
+var bool htfVisible = htfSizeOpt != "Off" and not htfHide
+
+plotcandle(htOpen[htfOffset], htHigh[htfOffset], htLow[htfOffset], htClose[htfOffset], color=htfVisible ? htfBodyColor : na, wickcolor=htfVisible ? htfWickColor : na, bordercolor=htfVisible ? htfBorderColor : na, title="HTF Candle", editable=false)
+
+plot(htOpen, color=htfOpenEn and htfVisible ? htfBodyColor : na, linewidth=htfOpenWidth, style=plot.style_linebr, title="HTF Open")
+plot(htHigh, color=htfHLEn and htfVisible ? color.new(htfBorderColor, 0) : na, linewidth=htfHLWidth, style=plot.style_linebr, title="HTF High")
+plot(htLow, color=htfHLEn and htfVisible ? color.new(htfBorderColor, 0) : na, linewidth=htfHLWidth, style=plot.style_linebr, title="HTF Low")
+
+htPrevEq = request.security(syminfo.tickerid, htfTf, (high[1] + low[1]) / 2.0)
+plot(htPrevEq, color=htfPrevEqEn and htfVisible ? color.new(color.gray, 0) : na, linewidth=htfPrevEqWidth, style=plot.style_linebr, title="HTF Prev EQ")
+
+var htfVLines = array.new_line()
+if htfVLEn and htfVisible and newHTF
+	ln = line.new(bar_index, high, bar_index, low, xloc=xloc.bar_index, extend=extend.none, color=color.new(color.gray, 0), width=htfVLWidth, style=line_style_from_string(htfVLStyle))
+	array.push(htfVLines, ln)
+	if array.size(htfVLines) > 200
+		line.delete(array.get(htfVLines, 0))
+		array.remove(htfVLines, 0)
+
+//==============================
+// STANDARD DEVIATION PROJECTIONS
+//==============================
+levelsFromString(_s) =>
+	parts = str.split(_s, ",")
+	arrFloat = array.new_float()
+	for i = 0 to array.size(parts) - 1
+		lv = str.tonumber(str.trim(array.get(parts, i)))
+		if not na(lv)
+			array.push(arrFloat, lv)
+	arrFloat
+
+anchorPrice = projAnchor == "Body" ? (open + close) / 2.0 : projAnchor == "HL2" ? (high + low) / 2.0 : close
+stdev = ta.stdev(close, projLen)
+levs = levelsFromString(projLevelsStr)
+var sdLabels = array.new_label()
+if barstate.islast
+	for i = 0 to array.size(sdLabels) - 1
+		label.delete(array.get(sdLabels, i))
+	array.clear(sdLabels)
+
+if projEn
+	for i = 0 to array.size(levs) - 1
+		k = array.get(levs, i)
+		lvl = anchorPrice + k * stdev
+		lblSz = label_size_from_string(projLabels)
+		plot(lvl, color=projColor, linewidth=projWidth, style=plot.style_linebr, title="SD " + str.tostring(k))
+		if projLabels != "Off" and barstate.islast
+			array.push(sdLabels, label.new(bar_index, lvl, text=str.tostring(k) + "σ", style=label.style_label_left, textcolor=color.white, color=color.new(projColor, 0), size=lblSz))
+
+//==============================
+// FORMATION LIQUIDITY (recent pivots)
+//==============================
+var liqLines = array.new_line()
+var liqPrices = array.new_float()
+
+liqStyleConst = line_style_from_string(liqStyle)
+
+if liqEn
+	if not na(ph2)
+		ln = line.new(bar_index - lenC2, ph2, bar_index, ph2, extend=extend.right, color=liqColor, width=liqWidth, style=liqStyleConst)
+		array.push(liqLines, ln)
+		array.push(liqPrices, ph2)
+	if not na(pl2)
+		ln = line.new(bar_index - lenC2, pl2, bar_index, pl2, extend=extend.right, color=liqColor, width=liqWidth, style=liqStyleConst)
+		array.push(liqLines, ln)
+		array.push(liqPrices, pl2)
+
+// Cleanup touched liquidity
+for i = array.size(liqLines) - 1 to 0
+	ln = array.get(liqLines, i)
+	px = array.get(liqPrices, i)
+	if (high >= px and low <= px)
+		line.delete(ln)
+		array.remove(liqLines, i)
+		array.remove(liqPrices, i)
+
+//==============================
+// MODEL MARKERS & LABELS
+//==============================
+mkStyleSweep = line_style_from_string(sweepStyle)
+mkStyleBull = line_style_from_string(bcisdStyle)
+mkStyleBear = line_style_from_string(ccisdStyle)
+mkStyleEq = line_style_from_string(eqStyle)
+
+plot(candleEQ, color=colorEq, linewidth=eqWidth, style=plot.style_linebr, title="Candle EQ")
+
+plotshape(sweepHi, title="Candle 1 Sweep High", style=shape.triangledown, location=location.abovebar, color=color.new(colorSweep, 0), size=size.tiny, offset=0)
+plotshape(sweepLo, title="Candle 1 Sweep Low", style=shape.triangleup, location=location.belowbar, color=color.new(colorSweep, 0), size=size.tiny, offset=0)
+plotshape(bullCISD, title="Bullish CISD", style=shape.labelup, location=location.belowbar, color=color.new(colorBullCISD, 0), size=size.tiny, offset=0)
+plotshape(bearCISD, title="Bearish CISD", style=shape.labeldown, location=location.abovebar, color=color.new(colorBearCISD, 0), size=size.tiny, offset=0)
+
+if showLabels
+	if sweep
+		label.new(bar_index, sweepHi ? high : low, text="Sweep", style=label.style_label_down, textcolor=color.white, color=color.new(colorSweep, 0), size=labSize)
+	if bullCISD
+		label.new(bar_index, low, text="Bull CISD", style=label.style_label_up, textcolor=color.white, color=color.new(colorBullCISD, 0), size=labSize)
+	if bearCISD
+		label.new(bar_index, high, text="Bear CISD", style=label.style_label_down, textcolor=color.white, color=color.new(colorBearCISD, 0), size=labSize)
+
+if showTSpot and (TSpotUp or TSpotDn)
+	label.new(bar_index, candleEQ, text=TSpotUp ? "T-Spot↑" : "T-Spot↓", style=label.style_label_center, textcolor=color.white, color=tSpotFill, size=labSize)
+
+//==============================
+// INFO TABLE
+//==============================
+makePos(v, h) => v == "Top" ? (h == "Left" ? position.top_left : position.top_right) : (h == "Left" ? position.bottom_left : position.bottom_right)
+
+var table infoTbl = table.new(makePos(infoLocV, infoLocH), 2, 6, border_width=infoBorder ? 1 : 0)
+
+if barstate.islast and infoShow and infoMode == "Table"
+	table.clear(infoTbl)
+	row = 0
+	lblSz = label_size_from_string(infoTextSize)
+	styleText = lblSz == size.tiny ? size.tiny : lblSz == size.small ? size.small : size.normal
+	if infoShowTF
+		table.cell(infoTbl, 0, row, text="Timeframe")
+		table.cell(infoTbl, 1, row, text=timeframe.period)
+		row += 1
+	if infoShowAsset
+		table.cell(infoTbl, 0, row, text="Asset")
+		table.cell(infoTbl, 1, row, text=syminfo.ticker)
+		row += 1
+	if infoShowFractal
+		fracTxt = fractAuto == "Automatic" ? "Auto (C2-4)" : (str.format("C2:{0} C3:{1} C4:{2}", useC2, useC3, useC4))
+		table.cell(infoTbl, 0, row, text="Fractal")
+		table.cell(infoTbl, 1, row, text=fracTxt)
+		row += 1
+	if infoShowTTC
+		secsLeft = int(time + timeframe.in_seconds(timeframe.period) * 1000 - timenow) / 1000
+		table.cell(infoTbl, 0, row, text="Time to Close")
+		table.cell(infoTbl, 1, row, text=str.tostring(secsLeft) + "s")
+		row += 1
+	if infoShowBias
+		table.cell(infoTbl, 0, row, text="Bias")
+		table.cell(infoTbl, 1, row, text=biasOpt)
+		row += 1
+	if infoShowTFilt
+		table.cell(infoTbl, 0, row, text="Time Filter")
+		table.cell(infoTbl, 1, row, text=(timeFilterActive ? "Active" : "Inactive"))
+		row += 1
+
+//==============================
+// ALERTS
+//==============================
+alertcondition(alertsEnabled and bullCISD, title="Bullish CISD", message="Bullish CISD")
+alertcondition(alertsEnabled and bearCISD, title="Bearish CISD", message="Bearish CISD")
+alertcondition(alertsEnabled and sweep, title="Candle 1 Sweep", message="Candle 1 Sweep")
+alertcondition(alertsEnabled and TSpotUp, title="T-Spot Up", message="T-Spot Up")
+alertcondition(alertsEnabled and TSpotDn, title="T-Spot Down", message="T-Spot Down")
+alertcondition(alertsEnabled and htfVLEn and newHTF, title="New HTF Candle", message="New HTF Candle started")
+
+//==============================
+// STATUS LINE
+//==============================
+statusText = statusLineInputs ? ("Bias: " + biasOpt + "  TFilt: " + (timeFilterActive ? "ON" : "OFF")) : ""
+var label statusLbl = na
+if barstate.islast
+	if na(statusLbl)
+		statusLbl := label.new(bar_index, close, text=statusText, yloc=yloc.price, style=label.style_none, textcolor=color.new(color.gray, 0))
+	else
+		label.set_x(statusLbl, bar_index)
+		label.set_y(statusLbl, close)
+		label.set_text(statusLbl, statusText)
